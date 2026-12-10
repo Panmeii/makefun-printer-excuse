@@ -66,4 +66,22 @@ if (Buffer.from(text, "utf8").toString("utf8") !== text) {
   fail("entry is not clean UTF-8");
 }
 
+// 6. Byte-level verification stage (revision): the raw bytes on disk must
+// equal the intended excuse exactly — no BOM, no trailing newline, and the
+// byte count must match the character count (ASCII-only entry).
+const raw = readFileSync(outPath);
+const expectedBytes = Buffer.from(EXCUSE, "utf8");
+if (!raw.equals(expectedBytes)) {
+  fail("entry.txt bytes differ from the intended excuse bytes");
+}
+if (raw.length !== EXCUSE.length) {
+  fail(`byte length ${raw.length} differs from character length ${EXCUSE.length}`);
+}
+if (raw.length >= 3 && raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) {
+  fail("entry.txt must not start with a UTF-8 BOM");
+}
+if (raw[raw.length - 1] === 0x0a || raw[raw.length - 1] === 0x0d) {
+  fail("entry.txt must not end with a newline");
+}
+
 console.log(`entry ok (${text.length} chars): ${text}`);
